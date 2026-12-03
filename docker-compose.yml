@@ -8,6 +8,10 @@ services:
       - sandbox
     expose:
       - "8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
     # Для сборки в ходе отладки
     # build:
     #   context: ./src/backend
