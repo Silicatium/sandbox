@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sandbox
+  namespace: default
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: sandbox.silicatium.ru
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sandbox-frontend
+                port:
+                  number: 8888
