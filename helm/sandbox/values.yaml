@@ -20,4 +20,8 @@ postgres:
 ingress:
   className: nginx
   host: sandbox.silicatium.ru
-  annotations: {}
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  tls:
+    enabled: true
+    secretName: sandbox-tls
