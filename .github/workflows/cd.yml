@@ -1,6 +1,8 @@
 name: cd
 
 on:
+  push:
+    branches: [ main, lab5 ]
   workflow_dispatch:
     inputs:
       VERSION:
@@ -10,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   deploy:
@@ -20,6 +23,45 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Resolve image tag
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.VERSION }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="sha-${GITHUB_SHA::7}"
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Deploying image tag: $VERSION"
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Wait for images
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          for i in $(seq 1 60); do
+            if docker buildx imagetools inspect \
+                 "ghcr.io/${OWNER}/sandbox-backend:${VERSION}" >/dev/null 2>&1 && \
+               docker buildx imagetools inspect \
+                 "ghcr.io/${OWNER}/sandbox-frontend:${VERSION}" >/dev/null 2>&1; then
+              echo "Images ready"
+              exit 0
+            fi
+            echo "Waiting for images ($i/60)..."
+            sleep 15
+          done
+          echo "Images not found"
+          exit 1
 
       - name: Install yc
         run: |
@@ -61,6 +103,6 @@ jobs:
       - name: Deploy with Helm
         run: |
           helm upgrade --install sandbox ./helm/sandbox \
-            --set image.tag="${{ inputs.VERSION }}" \
+            --set image.tag="${{ steps.version.outputs.value }}" \
             --namespace default \
             --wait

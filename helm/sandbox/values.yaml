@@ -2,12 +2,26 @@ image:
   tag: latest
   backend: ghcr.io/silicatium/sandbox-backend
   frontend: ghcr.io/silicatium/sandbox-frontend
+  postgres: postgres:15-alpine
 
 ports:
   backend: 8081
   frontend: 8888
-  nodePort: 30080
+  postgres: 5432
 
 resources:
   requests: { cpu: 100m, memory: 128Mi }
   limits: { cpu: 500m, memory: 512Mi }
+
+postgres:
+  secretName: sandbox-db
+  storage: 1Gi
+
+ingress:
+  className: nginx
+  host: sandbox.silicatium.ru
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  tls:
+    enabled: true
+    secretName: sandbox-tls

@@ -5,12 +5,11 @@ metadata:
   labels:
     app: sandbox-frontend
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app: sandbox-frontend
   ports:
     - name: http
       port: 8888
       targetPort: http
-      nodePort: 30080
       protocol: TCP
